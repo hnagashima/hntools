@@ -8,6 +8,7 @@ function [g,MagP] = g09Spin(filename)
 %   - MagP.Atom : Atom Names. '1H','14N',etc...
 %   - MagP.Aiso : Isotropic hyperfine coupling (MHz)
 %   - MagP.Adip : Dipoler hyperfine coupling tensor (MHz)
+%   - MagP.Atomlabel : Labels of atom. Corresponding to the coordinate
 %
 % #########Example%#########
 % % 
@@ -35,15 +36,23 @@ function [g,MagP] = g09Spin(filename)
 
 
 % C : data cell.
-C = readcell(filename); % Read to cell. Each cell contains 1 word.
+%C = readcell(filename, 'FileType','text'); % Read to cell. Each cell contains 1 word.
+tx = fileread(filename);
+C = splitlines(tx);
 [LI1] = containind(C,'Isotropic Fermi Contact Couplings');
 [LI2] = containind(C, 'Center         ----  Spin Dipole Couplings  ----');
 [LIg] = containind(C, 'g tensor [g = g_e + g_RMC + g_DC + g_OZ/SOC]:');
-nAtoms = length((LI1+2) : (LI2-2)); % Number of atoms
+if numel(LI1)>1 || numel(LI2)>1
+    warning('Multiple calculation results may be included in the Gaussian output. The last NMR parameters were used.');
+    LI1 = LI1(end);
+    LI2 = LI2(end);
+    LIg = LIg(end);
+end
+nAtoms = length((LI1(end)+2) : (LI2(end)-2)); % Number of atoms
 MagP(nAtoms) = struct; % Final magnetic parameter
 
 % Imports Fermi constant.
-FermiConst = C((LI1+2) : (LI2-2),1);
+FermiConst = C((LI1(end)+2) : (LI2(end)-2),1);
 for k = 1:numel(FermiConst)
     data0 = textscan(FermiConst{k},'%d %s %f %f %f %f');
     
@@ -54,9 +63,11 @@ for k = 1:numel(FermiConst)
     AtomChar = tmp{1}(1:(startI-1));
     MagP(k).Atom = [Number AtomChar];
     
+ 
     
-    
-    MagP(k).Aiso = data0{3};
+    MagP(k).Aiso = data0{3}; % a.u. 
+    MagP(k).Aiso = data0{4}; % Megaheltz
+    MagP(k).AtomLabel = data0{1}; % labels of atom.
 end
 
 
@@ -76,13 +87,20 @@ end
 
 
 % Imports g-value
-tmp =  C ( (LIg+(1:3)),1 );
-tmp = erase(tmp, {'X','Y','Z','='});
-tmp = strrep(tmp,'D','e');
-for k = 1:numel(tmp)
-    tmp2(k,:) = textscan(tmp{k},'%f %f %f');
+if isempty(LIg)
+    warning('g tensor section was not found. Check whether Gaussian was run with NMR keyword and whether the job completed normally.');
+    g = nan(3,3);
+
+else
+    tmp =  C ( (LIg(end)+(1:3)),1 );
+    tmp = erase(tmp, {'X','Y','Z','='});
+    tmp = strrep(tmp,'D','e');
+    for k = 1:numel(tmp)
+        tmp2(k,:) = textscan(tmp{k},'%f %f %f');
+    end
+    g = cell2mat(tmp2);
+
 end
-g = cell2mat(tmp2);
 
 
 

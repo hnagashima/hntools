@@ -12,11 +12,11 @@ function cmenu(varargin)
 %   cmenu off          % カレント Figure から Custom メニューを削除
 %   cmenu default      % 全ての Figure 作成時に自動で cmenu を追加（古い方式）
 %   cmenu enable       % 上と同じ（alias）
-%   cmenu disable      % 自動追加をやめるf=gcf
+%   cmenu disable      % 自動追加をやめる
 %   cmenu(src,event)   % Figure 作成時コールバックから呼ばれる形式
 %
 % 【互換性】
-%   R2014b - R2025 で動作するようにバージョン分岐を入れている。
+%   R2014b �� R2025 で動作するようにバージョン分岐を入れている。
 %   - R2018 未満  : uimenu は 'Label' プロパティを使用
 %   - R2018 以降 : uimenu は 'Text' プロパティを使用
 %   - R2023 未満 : set(0,'defaultFigureCreateFcn',@cmenu) を使用
